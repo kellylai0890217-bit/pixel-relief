@@ -1,0 +1,975 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>像素浮雕工坊</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: workbench — the drawing grid is the bench, a narrow side rail holds filament, 3D preview and print settings; stacks on phones. */
+:root{
+  --bg:#eef1ee; --surface:#ffffff; --ink:#1a1f1c; --muted:#5a6560; --line:#d5dbd6;
+  --accent:#0b7a5c; --accent-ink:#ffffff; --accent-soft:#dcefe7;
+  --cell-a:#ffffff; --cell-b:#eef1ee; --gridline:rgba(26,31,28,.10); --gridline-strong:rgba(26,31,28,.28);
+  --warn:#a35a00; --warn-soft:#fff1dc;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-num:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121614; --surface:#1b201e; --ink:#e7ece9; --muted:#97a39d; --line:#2d3531;
+  --accent:#3fc79a; --accent-ink:#06241a; --accent-soft:#183a2e;
+  --cell-a:#232a27; --cell-b:#1d2321; --gridline:rgba(231,236,233,.08); --gridline-strong:rgba(231,236,233,.22);
+  --warn:#f0b35a; --warn-soft:#3a2a12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1b201e; --ink:#e7ece9; --muted:#97a39d; --line:#2d3531;
+  --accent:#3fc79a; --accent-ink:#06241a; --accent-soft:#183a2e;
+  --cell-a:#232a27; --cell-b:#1d2321; --gridline:rgba(231,236,233,.08); --gridline-strong:rgba(231,236,233,.22);
+  --warn:#f0b35a; --warn-soft:#3a2a12; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+body{margin:0}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.35rem;margin:0;font-weight:700;letter-spacing:.02em;text-wrap:balance}
+h1 small{font-family:var(--f-num);font-weight:500;color:var(--muted);font-size:.8rem;margin-left:8px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:.88rem;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:700}
+.rail{display:flex;flex-direction:column;gap:16px;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button,select,input[type=text]{font:inherit;color:var(--ink)}
+button{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:.92rem}
+button:hover{background:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button.primary:hover{filter:brightness(1.07)}
+button.danger-armed{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+button:disabled{opacity:.4;cursor:default}
+.spacer{flex:1}
+select,input[type=text]{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+.board{width:100%;max-width:min(100%,calc(100vh - 170px));min-width:0;margin:0 auto;aspect-ratio:1/1;position:relative}
+#grid{width:100%;height:100%;display:block;touch-action:none;border-radius:6px;cursor:crosshair}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.88rem;color:var(--muted)}
+.stats b{font-family:var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{position:relative;aspect-ratio:1/1;max-width:100%;min-height:52px;border-radius:10px;border:1px solid var(--line);padding:0;justify-content:center}
+.sw .n{position:absolute;left:5px;top:3px;font-family:var(--f-num);font-size:.72rem;font-weight:700;background:var(--surface);color:var(--ink);border-radius:4px;padding:0 4px;line-height:1.4}
+.sw.on{outline:3px solid var(--accent);outline-offset:2px}
+.sw .nm{position:absolute;right:6px;bottom:4px;font-size:.8rem;font-weight:700;background:var(--surface);color:var(--ink);border-radius:4px;padding:0 5px;line-height:1.5}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+.view3d{width:100%;aspect-ratio:4/3;max-width:100%;border-radius:8px;background:var(--bg);position:relative;overflow:hidden}
+#v3{width:100%;height:100%;display:block;touch-action:none}
+.v3note{position:absolute;right:8px;bottom:6px;font-size:.75rem;color:var(--muted);pointer-events:none}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.field label{font-size:.9rem}
+.field output{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:.9rem;min-width:4.5em;text-align:right}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);height:28px}
+.field select{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row > *{min-width:0}
+.colorpick{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--surface)}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:.86rem;margin:0}
+.steps{margin:0;padding-left:1.3em;font-size:.88rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.steps b{color:var(--ink);font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:calc(100% - 32px);z-index:20}
+.help{border:1px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:var(--r);padding:12px 14px;font-size:.9rem}
+.help h3{margin:0 0 6px;font-size:.95rem;color:var(--warn)}
+.help ol{margin:0;padding-left:1.3em}
+.btns3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns3 button{justify-content:center}
+.btns3 #shareLink{grid-column:1/-1}
+#linkBox{width:100%;font-size:.8rem;color:var(--muted)}
+.dlstatus{margin:0;border-radius:8px;padding:8px 10px;font-size:.88rem;background:var(--bg);color:var(--ink)}
+.dlstatus[data-kind="ok"]{background:var(--accent-soft)}
+.dlstatus[data-kind="err"]{background:var(--warn-soft);color:var(--warn)}
+.textopts{display:flex;flex-direction:column;gap:8px;background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+input[type=color]{cursor:pointer}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>像素浮雕工坊<small>3MF EXPORT</small></h1>
+      <p class="sub">在格子上畫圖，下載 .3mf，用 Bambu Studio 開啟後每個顏色就是一個零件，可以各自指定耗材。</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="設計區">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="工具">
+          <button id="t-pen" data-tool="pen" aria-pressed="true">✏️ 畫筆</button>
+          <button id="t-erase" data-tool="erase" aria-pressed="false">橡皮擦</button>
+          <button id="t-fill" data-tool="fill" aria-pressed="false">油漆桶</button>
+          <button id="t-pick" data-tool="pick" aria-pressed="false">吸管</button>
+          <button id="t-text" data-tool="text" aria-pressed="false">Ａ 文字</button>
+        </div>
+        <button id="mirror" aria-pressed="false" title="左右對稱繪製">⇋ 對稱</button>
+        <span class="spacer"></span>
+        <button id="undo" title="復原">↶ 復原</button>
+        <button id="redo" title="重做">↷</button>
+      </div>
+
+      <div class="textopts" id="textOpts" hidden>
+        <div class="row">
+          <input type="text" id="txt" aria-label="要加上的文字" maxlength="30" style="flex:1 1 160px">
+          <select id="txtFont" aria-label="字體">
+            <option value="pixel">像素字（英文數字最清楚）</option>
+            <option value="sans">一般字體（可打中文）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="txtSize">文字大小</label><output id="txtSizeOut"></output>
+          <input type="range" id="txtSize">
+        </div>
+        <p class="hint">在畫布上按住拖曳到想放的位置，放開手指就會用目前選的顏色印上去。中文字高建議 14 格以上才看得清楚，畫布可改成 48 或 64 格。</p>
+      </div>
+
+      <div class="board"><canvas id="grid" aria-label="像素畫布"></canvas></div>
+
+      <div class="toolbar">
+        <label class="hint" for="gridsize">格數</label>
+        <select id="gridsize">
+          <option value="16">16 × 16</option>
+          <option value="24">24 × 24</option>
+          <option value="32">32 × 32</option>
+          <option value="48">48 × 48</option>
+          <option value="64">64 × 64</option>
+        </select>
+        <button id="importBtn">🖼 匯入圖片</button>
+        <input id="importFile" type="file" accept="image/*" hidden>
+        <span class="spacer"></span>
+        <button id="clear">清除全部</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="removeBg" checked> 匯入圖片時去除背景（以四個角落的顏色判斷）</label>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <aside class="rail">
+      <section class="panel" aria-label="顏色">
+        <h2>耗材顏色</h2>
+        <div class="palette" id="palette"></div>
+        <p class="hint">固定使用 AMS 裡的四色耗材：黑、藍、紅、橘（數字是 AMS 槽位）。底板也從這四色裡選。匯入圖片時，每一格會換成最接近的耗材顏色。</p>
+      </section>
+
+      <section class="panel" aria-label="3D 預覽">
+        <h2>3D 預覽</h2>
+        <div class="view3d"><canvas id="v3" aria-label="3D 預覽，拖曳旋轉"></canvas><span class="v3note">拖曳旋轉・雙指縮放</span></div>
+        <div class="row">
+          <button id="viewReset">斜視</button>
+          <button id="viewTop">俯視</button>
+          <button id="viewFront">側視</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="列印設定">
+        <h2>列印設定</h2>
+        <div class="field">
+          <label for="px">每格大小</label><output id="pxOut"></output>
+          <input type="range" id="px" min="1" max="8" step="0.5">
+        </div>
+        <div class="field">
+          <label for="patH">圖案凸起高度</label><output id="patHOut"></output>
+          <input type="range" id="patH" min="0.4" max="4" step="0.2">
+        </div>
+        <div class="field">
+          <label for="baseMode">底板</label>
+          <select id="baseMode">
+            <option value="rect">長方形底板</option>
+            <option value="shape">沿著圖案外形（多 1 格邊）</option>
+            <option value="none">不要底板（只印圖案）</option>
+          </select>
+        </div>
+        <div class="field" id="baseTField">
+          <label for="baseT">底板厚度</label><output id="baseTOut"></output>
+          <input type="range" id="baseT" min="0.4" max="4" step="0.2">
+        </div>
+        <div class="field" id="baseColorRow">
+          <label for="baseIdx">底板顏色</label>
+          <select id="baseIdx"></select>
+        </div>
+        <div class="field">
+          <label for="printer">印表機</label>
+          <select id="printer">
+            <option value="x2d">Bambu Lab X2D（256 × 256 mm）</option>
+            <option value="h2d">H2D（350 × 320 mm）</option>
+            <option value="a1">A1 / P1S / X1C（256 × 256 mm）</option>
+            <option value="a1mini">A1 mini（180 × 180 mm）</option>
+          </select>
+        </div>
+        <p class="hint">高度建議用 0.2 mm 的倍數，剛好對齊一般層高。</p>
+      </section>
+
+      <section class="panel" aria-label="存檔與分享">
+        <h2>存檔與分享</h2>
+        <div class="field">
+          <label for="fname">設計名稱</label>
+          <input type="text" id="fname" maxlength="40" style="grid-column:1/-1">
+        </div>
+        <div class="btns3">
+          <button id="saveDesign">💾 存設計檔</button>
+          <button id="openDesign">📂 開啟設計檔</button>
+          <button id="shareLink">🔗 分享設計連結</button>
+        </div>
+        <input id="openFile" type="file" accept=".json,application/json,text/plain" hidden>
+        <input type="text" id="linkBox" readonly aria-label="設計連結" hidden>
+        <p class="dlstatus" id="saveStatus" role="status" hidden></p>
+        <button id="restoreBtn" hidden>↩ 還原原本的設計</button>
+        <p class="hint" id="saveHint">設計檔可以存到 iCloud 雲碟（iPad「檔案」App）或 Google 雲端硬碟，換一台平板用「開啟設計檔」就能接著畫。設計連結可以直接傳到 LINE，對方點開就是同一張圖。</p>
+      </section>
+
+      <section class="panel" aria-label="匯出">
+        <h2>匯出 3D 列印檔</h2>
+        <button class="primary" id="exportBtn" style="justify-content:center">下載 .3mf</button>
+        <p class="dlstatus" id="dlStatus" role="status" hidden></p>
+        <p class="warn" id="sizeWarn" hidden></p>
+        <div class="help" id="renameHelp" hidden>
+          <h3>還差一步：把檔名的 .zip 拿掉</h3>
+          <p style="margin:0 0 6px">這個網頁環境只允許下載 .zip，所以檔案會叫做「<span id="zipName"></span>」。內容就是 3MF，改名即可：</p>
+          <ol>
+            <li>打開「檔案」App（iPad）或檔案管理（Android）的下載資料夾。</li>
+            <li>長按檔案 → 重新命名 → 刪掉最後的 <b>.zip</b>。</li>
+            <li>變成 <b>.3mf</b> 後，就能用 Bambu Studio / Bambu Handy 開啟。</li>
+          </ol>
+        </div>
+        <ol class="steps">
+          <li><b>下載</b> .3mf 檔。</li>
+          <li>用 <b>Bambu Studio</b> 開啟（電腦版或平板版都可）。</li>
+          <li>在左側物件清單展開零件，<b>每個顏色選對應的耗材槽</b>。</li>
+          <li>切片 → 傳送列印。</li>
+        </ol>
+      </section>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const KEY="pixel-relief-v1";
+const MAXC=4;
+const MODES=["rect","shape","none"];
+// the four filaments loaded in the AMS — the palette is always exactly these, in slot order
+const FIL=[{name:"黑色",hex:"#1c1c1c"},{name:"藍色",hex:"#1f4fa8"},{name:"紅色",hex:"#c8282d"},{name:"橘色",hex:"#f07a1a"}];
+const FIXED=FIL.map(f=>f.hex);
+function hexRgb(h){ return [1,3,5].map(i=>parseInt(h.substr(i,2),16)); }
+function nearestFil(rgb){ let b=0,bd=1e9; FIXED.forEach((h,i)=>{ const d=dist(rgb,hexRgb(h)); if(d<bd){bd=d;b=i;} }); return b; }
+const PRINTERS={
+  x2d:{label:"X2D", bed:[256,256], lim:[235,256], note:"雙噴嘴多色列印可用寬度 235.5 mm"},
+  h2d:{label:"H2D", bed:[350,320], lim:[325,320]},
+  a1:{label:"A1 / P1S / X1C", bed:[256,256], lim:[256,256]},
+  a1mini:{label:"A1 mini", bed:[180,180], lim:[180,180]}
+};
+
+/* ---------- state ---------- */
+function sampleDesign(){
+  const n=24, cells=new Array(n*n).fill(-1);
+  const heart=[
+    "..XXX...XXX..",
+    ".XXXXX.XXXXX.",
+    "XXWWXXXXXXXXX",
+    "XXWXXXXXXXXXX",
+    "XXXXXXXXXXXXX",
+    "XXXXXXXXXXXXX",
+    ".XXXXXXXXXXX.",
+    "..XXXXXXXXX..",
+    "...XXXXXXX...",
+    "....XXXXX....",
+    ".....XXX.....",
+    "......X......"];
+  const ox=5, oy=6;
+  heart.forEach((line,r)=>[...line].forEach((ch,c)=>{
+    if(ch==="X") cells[(oy+r)*n+ox+c]=2;
+    if(ch==="W") cells[(oy+r)*n+ox+c]=3;
+  }));
+  // outline (4-neighbours) in dark colour
+  const out=cells.slice();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(cells[r*n+c]!==-1) continue;
+    const nb=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const x=c+dx,y=r+dy;return x>=0&&y>=0&&x<n&&y<n&&cells[y*n+x]!==-1;});
+    if(nb) out[r*n+c]=0;
+  }
+  [[3,3],[20,4],[19,20],[4,19]].forEach(([c,r])=>{out[r*n+c]=3;});
+  return {n, cells:out, palette:FIXED.slice(), cur:2,
+    px:3, patH:1.0, baseT:1.2, baseMode:"rect", baseIdx:1, printer:"x2d", fname:"my-design",
+    txt:"HELLO", txtFont:"pixel", txtSize:1};
+}
+let st;
+try{ st=JSON.parse(localStorage.getItem(KEY)); }catch(e){ st=null; }
+if(!st||!Array.isArray(st.cells)||st.cells.length!==st.n*st.n) st=sampleDesign();
+// migrate older saves: X2D printer, max 4 colours, base uses one of the palette colours
+if(!PRINTERS[st.printer]) st.printer="x2d";
+if(st.baseIdx===undefined) st.baseIdx=Math.min(1,st.palette.length-1);
+if(st.txt===undefined){ st.txt="HELLO"; st.txtFont="pixel"; st.txtSize=1; }
+if(st.palette.join()!==FIXED.join()){
+  // older saves used free colours: move every colour to the closest of the four filaments
+  const remap=st.palette.map(h=>nearestFil(hexRgb(h)));
+  st.cells=st.cells.map(v=>v<0||v>=remap.length?-1:remap[v]);
+  st.baseIdx=remap[st.baseIdx]!==undefined?remap[st.baseIdx]:1;
+  st.cur=remap[st.cur]!==undefined?remap[st.cur]:0;
+  st.palette=FIXED.slice();
+}
+st.cur=Math.min(st.cur,3); st.baseIdx=Math.min(st.baseIdx,3);
+// a shared design link (#d=...) opens that design; the viewer's own design is kept as a backup
+let backup=null, openedFrom="";
+function readHash(){
+  if(location.hash.indexOf("#d=")!==0) return false;
+  try{ const f=designToState(decodeLink(location.hash.slice(3))); backup=JSON.parse(JSON.stringify(st)); Object.assign(st,f); st.cur=0; openedFrom="link"; }
+  catch(e){ openedFrom="badlink"; }
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  return true;
+}
+readHash();
+let tool="pen", mirror=false, undoS=[], redoS=[];
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} }
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2600); }
+
+/* ---------- 2D grid ---------- */
+const cv=$("#grid"), ctx=cv.getContext("2d");
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function draw(){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth;
+  if(!w) return;
+  const W=Math.round(w*dpr);
+  if(cv.width!==W){ cv.width=W; cv.height=W; }
+  const n=st.n, s=W/n;
+  const ca=cssVar("--cell-a"), cb=cssVar("--cell-b");
+  ctx.clearRect(0,0,W,W);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const v=st.cells[r*n+c];
+    ctx.fillStyle = v>=0 ? st.palette[v] : ((r+c)%2?cb:ca);
+    ctx.fillRect(Math.floor(c*s),Math.floor(r*s),Math.ceil(s)+1,Math.ceil(s)+1);
+  }
+  const g=cssVar("--gridline"), gs=cssVar("--gridline-strong");
+  const major = n<=16?4:8;
+  for(let i=0;i<=n;i++){
+    const p=Math.round(i*s)+.5;
+    ctx.strokeStyle = (i%major===0)?gs:g; ctx.lineWidth=dpr;
+    ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,p); ctx.lineTo(W,p); ctx.stroke();
+  }
+  if(ghost&&tmask){
+    const [gx,gy]=ghostOrigin();
+    ctx.globalAlpha=.8; ctx.fillStyle=st.palette[st.cur];
+    for(let y=0;y<tmask.h;y++)for(let x=0;x<tmask.w;x++){
+      if(!tmask.bits[y*tmask.w+x]) continue;
+      const c=gx+x, r=gy+y; if(c<0||r<0||c>=n||r>=n) continue;
+      ctx.fillRect(Math.floor(c*s),Math.floor(r*s),Math.ceil(s),Math.ceil(s));
+    }
+    ctx.globalAlpha=1; ctx.strokeStyle=cssVar("--accent"); ctx.lineWidth=2*dpr; ctx.setLineDash([5*dpr,4*dpr]);
+    ctx.strokeRect(gx*s,gy*s,tmask.w*s,tmask.h*s); ctx.setLineDash([]);
+  }
+  if(mirror){
+    ctx.strokeStyle=cssVar("--accent"); ctx.lineWidth=2*dpr; ctx.setLineDash([6*dpr,5*dpr]);
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,W); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function cellAt(e){
+  const r=cv.getBoundingClientRect();
+  const c=Math.floor((e.clientX-r.left)/r.width*st.n), row=Math.floor((e.clientY-r.top)/r.height*st.n);
+  if(c<0||row<0||c>=st.n||row>=st.n) return null;
+  return [c,row];
+}
+function setCell(c,r,v){
+  const n=st.n; st.cells[r*n+c]=v;
+  if(mirror) st.cells[r*n+(n-1-c)]=v;
+}
+function pushUndo(){ undoS.push(st.cells.slice()); if(undoS.length>60) undoS.shift(); redoS=[]; updUndo(); }
+function updUndo(){ $("#undo").disabled=!undoS.length; $("#redo").disabled=!redoS.length; }
+function flood(c,r,v){
+  const n=st.n, target=st.cells[r*n+c]; if(target===v) return;
+  const stack=[[c,r]];
+  while(stack.length){
+    const [x,y]=stack.pop();
+    if(x<0||y<0||x>=n||y>=n||st.cells[y*n+x]!==target) continue;
+    setCell(x,y,v);
+    stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+}
+let activeId=null, last=null, dirty=false;
+cv.addEventListener("pointerdown",e=>{
+  if(activeId!==null) return;
+  const p=cellAt(e); if(!p) return;
+  e.preventDefault();
+  if(tool==="pick"){ const v=st.cells[p[1]*st.n+p[0]]; if(v>=0){ st.cur=v; renderPalette(); setTool("pen"); } return; }
+  activeId=e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  if(tool==="text"){
+    if(!tmask){ activeId=null; toast("請先在上方輸入文字"); return; }
+    ghost=p; draw(); return;
+  }
+  pushUndo();
+  if(tool==="fill"){ flood(p[0],p[1],st.cur); activeId=null; changed(); return; }
+  last=p; paint(p); draw(); dirty=true;
+});
+cv.addEventListener("pointermove",e=>{
+  if(e.pointerId!==activeId) return;
+  const p=cellAt(e); if(!p) return;
+  if(tool==="text"){ if(!ghost||p[0]!==ghost[0]||p[1]!==ghost[1]){ ghost=p; draw(); } return; }
+  if(last&&(p[0]!==last[0]||p[1]!==last[1])){
+    // Bresenham between last and p
+    let [x0,y0]=last; const [x1,y1]=p;
+    const dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1; let err=dx+dy;
+    for(;;){ paint([x0,y0]); if(x0===x1&&y0===y1) break; const e2=2*err; if(e2>=dy){err+=dy;x0+=sx;} if(e2<=dx){err+=dx;y0+=sy;} }
+    last=p; draw();
+  }
+});
+function endStroke(e){
+  if(e.pointerId!==activeId) return; activeId=null; last=null;
+  if(tool==="text"&&ghost){
+    if(e.type==="pointerup"&&tmask){
+      pushUndo(); const [gx,gy]=ghostOrigin(), n=st.n;
+      for(let y=0;y<tmask.h;y++)for(let x=0;x<tmask.w;x++){
+        const c=gx+x, r=gy+y;
+        if(tmask.bits[y*tmask.w+x]&&c>=0&&r>=0&&c<n&&r<n) st.cells[r*n+c]=st.cur;
+      }
+      ghost=null; changed(); return;
+    }
+    ghost=null; draw(); return;
+  }
+  if(dirty){ dirty=false; changed(); }
+}
+cv.addEventListener("pointerup",endStroke);
+cv.addEventListener("pointercancel",endStroke);
+function paint([c,r]){ setCell(c,r, tool==="erase"?-1:st.cur); }
+
+function setTool(t){
+  tool=t; document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool===t)));
+  $("#textOpts").hidden = t!=="text";
+}
+
+/* ---------- text ---------- */
+// 5×7 pixel font: 7 rows per glyph, each row a 5-bit number (bit 4 = left column)
+const FONT={
+  A:"0E 11 11 1F 11 11 11",B:"1E 11 11 1E 11 11 1E",C:"0E 11 10 10 10 11 0E",D:"1C 12 11 11 11 12 1C",
+  E:"1F 10 10 1E 10 10 1F",F:"1F 10 10 1E 10 10 10",G:"0E 11 10 17 11 11 0F",H:"11 11 11 1F 11 11 11",
+  I:"0E 04 04 04 04 04 0E",J:"07 02 02 02 02 12 0C",K:"11 12 14 18 14 12 11",L:"10 10 10 10 10 10 1F",
+  M:"11 1B 15 15 11 11 11",N:"11 11 19 15 13 11 11",O:"0E 11 11 11 11 11 0E",P:"1E 11 11 1E 10 10 10",
+  Q:"0E 11 11 11 15 12 0D",R:"1E 11 11 1E 14 12 11",S:"0F 10 10 0E 01 01 1E",T:"1F 04 04 04 04 04 04",
+  U:"11 11 11 11 11 11 0E",V:"11 11 11 11 11 0A 04",W:"11 11 11 15 15 15 0A",X:"11 11 0A 04 0A 11 11",
+  Y:"11 11 11 0A 04 04 04",Z:"1F 01 02 04 08 10 1F",
+  "0":"0E 11 13 15 19 11 0E","1":"04 0C 04 04 04 04 0E","2":"0E 11 01 02 04 08 1F","3":"1F 02 04 02 01 11 0E",
+  "4":"02 06 0A 12 1F 02 02","5":"1F 10 1E 01 01 11 0E","6":"06 08 10 1E 11 11 0E","7":"1F 01 02 04 08 08 08",
+  "8":"0E 11 11 0E 11 11 0E","9":"0E 11 11 0F 01 02 0C",
+  "!":"04 04 04 04 04 00 04","?":"0E 11 01 02 04 00 04",".":"00 00 00 00 00 0C 0C","-":"00 00 00 1F 00 00 00",
+  "+":"00 04 04 1F 04 04 00",":":"00 0C 0C 00 0C 0C 00","&":"0C 12 14 08 15 12 0D","'":"04 04 08 00 00 00 00",
+  "#":"0A 0A 1F 0A 1F 0A 0A","/":"01 01 02 04 08 10 10","*":"00 04 15 0E 15 04 00","♥":"00 0A 1F 1F 0E 04 00",
+  "♡":"00 0A 1F 1F 0E 04 00","❤":"00 0A 1F 1F 0E 04 00"," ":"00 00 00 00 00 00 00"
+};
+let tmask=null, ghost=null, tjob=0;
+function ghostOrigin(){ return [ghost[0]-Math.floor(tmask.w/2), ghost[1]-Math.floor(tmask.h/2)]; }
+function pixelMask(text,scale){
+  const chars=[...text.toUpperCase()].map(ch=>FONT[ch]||FONT["?"]);
+  if(!chars.length) return null;
+  const w=(chars.length*6-1)*scale, h=7*scale, bits=new Uint8Array(w*h);
+  chars.forEach((g,ci)=>g.split(" ").forEach((hex,row)=>{
+    const v=parseInt(hex,16);
+    for(let col=0;col<5;col++) if(v&(16>>col))
+      for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++) bits[(row*scale+dy)*w+(ci*6+col)*scale+dx]=1;
+  }));
+  return {w,h,bits};
+}
+function fontMask(text,size){
+  const font='700 '+size+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const c=document.createElement("canvas"), x=c.getContext("2d",{willReadFrequently:true});
+  x.font=font; const tw=Math.ceil(x.measureText(text).width)+4, th=Math.ceil(size*1.6);
+  if(tw<=4) return null;
+  c.width=tw; c.height=th; x.font=font; x.textBaseline="middle"; x.fillStyle="#000"; x.fillText(text,2,th/2);
+  const d=x.getImageData(0,0,tw,th).data;
+  let x0=tw,y0=th,x1=-1,y1=-1;
+  for(let y=0;y<th;y++)for(let xx=0;xx<tw;xx++) if(d[(y*tw+xx)*4+3]>=110){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<0) return null;
+  const w=x1-x0+1, h=y1-y0+1, bits=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++) bits[y*w+xx]=d[((y+y0)*tw+xx+x0)*4+3]>=110?1:0;
+  return {w,h,bits};
+}
+async function updateText(){
+  const job=++tjob, text=st.txt.trim();
+  if(!text){ tmask=null; return; }
+  if(st.txtFont==="pixel"){
+    if([...text.toUpperCase()].some(ch=>!FONT[ch])) toast("像素字只支援英文、數字和少數符號；中文請改選「一般字體」");
+    tmask=pixelMask(text,st.txtSize); return;
+  }
+  try{ if(document.fonts) await document.fonts.load('700 '+st.txtSize+'px "Noto Sans TC"',text); }catch(e){}
+  if(job===tjob) tmask=fontMask(text,st.txtSize);
+}
+function syncTextUI(){
+  const r=$("#txtSize");
+  if(st.txtFont==="pixel"){ r.min=1; r.max=4; r.step=1; st.txtSize=Math.min(4,Math.max(1,Math.round(st.txtSize))); $("#txtSizeOut").textContent="字高 "+(7*st.txtSize)+" 格"; }
+  else { r.min=8; r.max=48; r.step=1; if(st.txtSize<8) st.txtSize=16; $("#txtSizeOut").textContent="字高約 "+st.txtSize+" 格"; }
+  r.value=st.txtSize;
+}
+$("#txt").value=st.txt; $("#txtFont").value=st.txtFont;
+$("#txt").addEventListener("input",e=>{ st.txt=e.target.value; updateText(); save(); });
+$("#txtFont").addEventListener("change",e=>{ st.txtFont=e.target.value; st.txtSize=st.txtFont==="pixel"?1:16; syncTextUI(); updateText(); save(); });
+$("#txtSize").addEventListener("input",e=>{ st.txtSize=+e.target.value; syncTextUI(); updateText(); save(); });
+syncTextUI(); updateText();
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+$("#mirror").addEventListener("click",e=>{ mirror=!mirror; e.currentTarget.setAttribute("aria-pressed",String(mirror)); draw(); });
+$("#undo").addEventListener("click",()=>{ if(!undoS.length) return; redoS.push(st.cells.slice()); st.cells=undoS.pop(); updUndo(); changed(); });
+$("#redo").addEventListener("click",()=>{ if(!redoS.length) return; undoS.push(st.cells.slice()); st.cells=redoS.pop(); updUndo(); changed(); });
+let clearArm=null;
+$("#clear").addEventListener("click",e=>{
+  const b=e.currentTarget;
+  if(!clearArm){ b.textContent="再按一次確認清除"; b.classList.add("danger-armed"); clearArm=setTimeout(()=>{clearArm=null;b.textContent="清除全部";b.classList.remove("danger-armed");},3000); return; }
+  clearTimeout(clearArm); clearArm=null; b.textContent="清除全部"; b.classList.remove("danger-armed");
+  pushUndo(); st.cells.fill(-1); changed(); toast("已清除，可按「復原」找回");
+});
+$("#gridsize").addEventListener("change",e=>{
+  const m=+e.target.value, n=st.n; if(m===n) return;
+  pushUndo(); undoS=[]; redoS=[]; updUndo();
+  const out=new Array(m*m).fill(-1), off=Math.floor((m-n)/2);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){ const R=r+off,C=c+off; if(R>=0&&C>=0&&R<m&&C<m) out[R*m+C]=st.cells[r*n+c]; }
+  st.n=m; st.cells=out; changed(true);
+});
+
+/* ---------- palette ---------- */
+function renderPalette(){
+  const el=$("#palette"); el.textContent="";
+  st.palette.forEach((col,i)=>{
+    const b=document.createElement("button");
+    b.className="sw"+(i===st.cur?" on":""); b.style.background=col;
+    b.setAttribute("aria-label","顏色 "+(i+1)); b.setAttribute("aria-pressed",String(i===st.cur));
+    b.setAttribute("aria-label",FIL[i].name+"（槽 "+(i+1)+"）");
+    const s=document.createElement("span"); s.className="n"; s.textContent=String(i+1); b.appendChild(s);
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=FIL[i].name.slice(0,1); b.appendChild(nm);
+    b.addEventListener("click",()=>{ st.cur=i; if(tool==="erase"||tool==="pick") setTool("pen"); renderPalette(); save(); });
+    el.appendChild(b);
+  });
+  const bs=$("#baseIdx"); bs.textContent="";
+  FIL.forEach((f,i)=>{ const o=document.createElement("option"); o.value=String(i); o.textContent=f.name+"（槽 "+(i+1)+"）"; bs.appendChild(o); });
+  bs.value=String(st.baseIdx);
+}
+
+/* ---------- image import ---------- */
+$("#importBtn").addEventListener("click",()=>$("#importFile").click());
+$("#importFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return;
+  const img=new Image(); const url=URL.createObjectURL(f);
+  img.onload=()=>{ URL.revokeObjectURL(url); importImage(img); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); toast("這個檔案讀不到，請換一張 JPG 或 PNG 圖片"); };
+  img.src=url;
+});
+function importImage(img){
+  const n=st.n, c=document.createElement("canvas"); c.width=n; c.height=n;
+  const x=c.getContext("2d",{willReadFrequently:true});
+  const k=Math.min(img.width,img.height)>0?Math.min(n/img.width,n/img.height):1;
+  const w=Math.max(1,Math.round(img.width*k)), h=Math.max(1,Math.round(img.height*k));
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality="high";
+  x.drawImage(img,Math.floor((n-w)/2),Math.floor((n-h)/2),w,h);
+  const d=x.getImageData(0,0,n,n).data;
+  // background from the image's own corners
+  const ox=Math.floor((n-w)/2), oy=Math.floor((n-h)/2);
+  const corners=[[ox,oy],[ox+w-1,oy],[ox,oy+h-1],[ox+w-1,oy+h-1]].map(([cx,cy])=>{const i=(cy*n+cx)*4;return [d[i],d[i+1],d[i+2],d[i+3]];});
+  const bg=corners.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4,a[2]+p[2]/4],[0,0,0]);
+  const bgOk=$("#removeBg").checked && corners.every(p=>p[3]>128&&dist(p,bg)<40);
+  const pts=[], idx=[];
+  for(let i=0;i<n*n;i++){
+    const p=[d[i*4],d[i*4+1],d[i*4+2]], a=d[i*4+3];
+    if(a<128) continue;
+    if(bgOk&&dist(p,bg)<48) continue;
+    pts.push(p); idx.push(i);
+  }
+  if(!pts.length){ toast("圖片去背後沒有剩下內容，請取消勾選「去除背景」再試"); return; }
+  pushUndo();
+  st.cells=new Array(n*n).fill(-1);
+  pts.forEach((p,j)=>{ st.cells[idx[j]]=nearestFil(p); });
+  changed(); toast("已換成黑、藍、紅、橘四色像素圖，可再用畫筆修飾；不滿意可按「復原」");
+}
+function dist(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); }
+function toHex(c){ return "#"+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join(""); }
+function kmeans(pts,K){
+  const C=[pts[Math.floor(pts.length/2)].slice()];
+  while(C.length<K){ let far=null,fd=-1; for(const p of pts){ const m=Math.min(...C.map(c=>dist(p,c))); if(m>fd){fd=m;far=p;} } C.push(far.slice()); }
+  for(let it=0;it<12;it++){
+    const sum=C.map(()=>[0,0,0,0]);
+    for(const p of pts){ let b=0,bd=1e9; C.forEach((c,q)=>{const d=dist(p,c); if(d<bd){bd=d;b=q;}}); sum[b][0]+=p[0];sum[b][1]+=p[1];sum[b][2]+=p[2];sum[b][3]++; }
+    sum.forEach((s,q)=>{ if(s[3]) C[q]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]; });
+  }
+  return C;
+}
+
+/* ---------- geometry ---------- */
+// cells in y-up grid units: x = column, y = n-1-row. mask(x,y) -> bool
+function voxelMesh(mask,x0,y0,x1,y1,s,z0,z1){
+  const V=[],T=[],map=new Map();
+  let cx=0, cy=0;
+  // grid points where only two diagonal cells meet get separate vertices per cell, so each part stays manifold
+  const diag=(x,y)=>{ const a=mask(x-1,y-1),b=mask(x,y-1),c=mask(x-1,y),d=mask(x,y); return (a&&d&&!b&&!c)||(b&&c&&!a&&!d); };
+  const vid=(x,y,zi)=>{ const k=x+","+y+","+zi+(diag(x,y)?"|"+cx+","+cy:""); let i=map.get(k); if(i===undefined){ i=V.length/3; V.push(x*s,y*s,zi?z1:z0); map.set(k,i);} return i; };
+  const quad=(a,b,c,d)=>{ T.push(a,b,c,a,c,d); };
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    if(!mask(x,y)) continue;
+    cx=x; cy=y;
+    const X0=x,X1=x+1,Y0=y,Y1=y+1;
+    quad(vid(X0,Y0,1),vid(X1,Y0,1),vid(X1,Y1,1),vid(X0,Y1,1));        // top
+    quad(vid(X0,Y0,0),vid(X0,Y1,0),vid(X1,Y1,0),vid(X1,Y0,0));        // bottom
+    if(!mask(x+1,y)) quad(vid(X1,Y0,0),vid(X1,Y1,0),vid(X1,Y1,1),vid(X1,Y0,1));
+    if(!mask(x-1,y)) quad(vid(X0,Y0,0),vid(X0,Y0,1),vid(X0,Y1,1),vid(X0,Y1,0));
+    if(!mask(x,y+1)) quad(vid(X0,Y1,0),vid(X0,Y1,1),vid(X1,Y1,1),vid(X1,Y1,0));
+    if(!mask(x,y-1)) quad(vid(X0,Y0,0),vid(X1,Y0,0),vid(X1,Y0,1),vid(X0,Y0,1));
+  }
+  return {V,T};
+}
+function buildParts(){
+  const n=st.n, s=st.px, at=(x,y)=>(x<0||y<0||x>=n||y>=n)?-1:st.cells[(n-1-y)*n+x];
+  let minX=n,minY=n,maxX=-1,maxY=-1;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++) if(at(x,y)>=0){ minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y); }
+  if(maxX<0) return null;
+  const parts=[], hasBase=st.baseMode!=="none", zb=hasBase?st.baseT:0;
+  if(hasBase){
+    let m;
+    if(st.baseMode==="rect"){ m=(x,y)=>x>=minX-1&&x<=maxX+1&&y>=minY-1&&y<=maxY+1; }
+    else { m=(x,y)=>{ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++) if(at(x+dx,y+dy)>=0) return true; return false; }; }
+    const mesh = st.baseMode==="rect" ? boxMesh((minX-1)*s,(minY-1)*s,(maxX+2)*s,(maxY+2)*s,0,zb)
+                                      : voxelMesh(m,minX-1,minY-1,maxX+2,maxY+2,s,0,zb);
+    parts.push({name:"底板－"+FIL[st.baseIdx].name+"（槽 "+(st.baseIdx+1)+"）",color:st.palette[st.baseIdx],base:true,...mesh});
+  }
+  st.palette.forEach((col,i)=>{
+    const mesh=voxelMesh((x,y)=>at(x,y)===i,minX,minY,maxX+1,maxY+1,s,zb,zb+st.patH);
+    if(mesh.T.length) parts.push({name:FIL[i].name+"（槽 "+(i+1)+"）",color:col,...mesh});
+  });
+  const pad=hasBase?1:0;
+  const bounds={x0:(minX-pad)*s,y0:(minY-pad)*s,x1:(maxX+1+pad)*s,y1:(maxY+1+pad)*s,z:zb+st.patH};
+  return {parts,bounds};
+}
+function boxMesh(x0,y0,x1,y1,z0,z1){
+  const V=[x0,y0,z0, x1,y0,z0, x1,y1,z0, x0,y1,z0, x0,y0,z1, x1,y0,z1, x1,y1,z1, x0,y1,z1];
+  const T=[4,5,6,4,6,7, 0,3,2,0,2,1, 1,2,6,1,6,5, 0,4,7,0,7,3, 3,7,6,3,6,2, 0,1,5,0,5,4];
+  return {V,T};
+}
+
+/* ---------- 3MF ---------- */
+function esc(t){ return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c])); }
+function num(v){ return (Math.round(v*1000)/1000).toString(); }
+function build3MF(model){
+  const {parts,bounds}=model;
+  const bed=PRINTERS[st.printer].bed;
+  const tx=bed[0]/2-(bounds.x0+bounds.x1)/2, ty=bed[1]/2-(bounds.y0+bounds.y1)/2;
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="zh-TW" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n';
+  x+='<metadata name="Title">'+esc(st.fname||"design")+'</metadata>\n<metadata name="Application">像素浮雕工坊</metadata>\n<resources>\n<basematerials id="1">';
+  parts.forEach(p=>{ x+='<base name="'+esc(p.name)+'" displaycolor="'+p.color.toUpperCase()+'FF"/>'; });
+  x+='</basematerials>\n';
+  const ids=[];
+  parts.forEach((p,i)=>{
+    const id=i+2; ids.push(id);
+    const vs=[], ts=[];
+    for(let k=0;k<p.V.length;k+=3) vs.push('<vertex x="'+num(p.V[k])+'" y="'+num(p.V[k+1])+'" z="'+num(p.V[k+2])+'"/>');
+    for(let k=0;k<p.T.length;k+=3) ts.push('<triangle v1="'+p.T[k]+'" v2="'+p.T[k+1]+'" v3="'+p.T[k+2]+'"/>');
+    x+='<object id="'+id+'" type="model" name="'+esc(p.name)+'" pid="1" pindex="'+i+'"><mesh><vertices>'+vs.join("")+'</vertices><triangles>'+ts.join("")+'</triangles></mesh></object>\n';
+  });
+  const top=parts.length+2;
+  x+='<object id="'+top+'" type="model" name="'+esc(st.fname||"design")+'"><components>'+ids.map(i=>'<component objectid="'+i+'"/>').join("")+'</components></object>\n';
+  x+='</resources>\n<build><item objectid="'+top+'" transform="1 0 0 0 1 0 0 0 1 '+num(tx)+' '+num(ty)+' 0"/></build>\n</model>\n';
+  const enc=new TextEncoder();
+  return zip([
+    {name:"[Content_Types].xml",data:enc.encode('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>\n')},
+    {name:"_rels/.rels",data:enc.encode('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n')},
+    {name:"3D/3dmodel.model",data:enc.encode(x)}
+  ]);
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zip(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0, cdSize=0;
+  const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,time,true); h.setUint16(12,date,true); h.setUint32(14,crc,true); h.setUint32(18,sz,true); h.setUint32(22,sz,true);
+    h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,time,true); c.setUint16(14,date,true); c.setUint32(16,crc,true); c.setUint32(20,sz,true); c.setUint32(24,sz,true);
+    c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nm); cdSize+=46+nm.length;
+    off+=30+nm.length+sz;
+  }
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cdSize,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/octet-stream"});
+}
+window.__pixelRelief={buildParts,build3MF,state:()=>st};
+
+/* ---------- export ---------- */
+let dlNS=null;
+if(window.claude&&typeof window.claude.use==="function"){ window.claude.use("downloads").then(d=>{ dlNS=d; }).catch(()=>{}); }
+function status(text,kind){ const el=$("#dlStatus"); el.textContent=text; el.dataset.kind=kind||""; el.hidden=false; }
+function safeName(){ return (st.fname||"design").replace(/[\\/:*?"<>|]+/g,"-").trim()||"design"; }
+$("#exportBtn").addEventListener("click",async()=>{
+  const model=buildParts();
+  if(!model){ toast("畫布是空的，先畫點東西吧"); return; }
+  const blob=build3MF(model), name=safeName();
+  $("#renameHelp").hidden=true;
+  const inArtifact=!!(window.claude&&typeof window.claude.use==="function");
+  if(inArtifact){
+    status("準備下載…");
+    let dl=dlNS; if(!dl){ try{ dl=await window.claude.use("downloads"); }catch(e){} }
+    if(!dl){ status("要先登入 Claude 才能下載：請按這個頁面最上方右邊的「Sign in」（登入），登入後回到這頁再按一次「下載」。你畫的圖會保留。","err"); return; }
+    // .3mf is not on the viewer's allowed list, so save it as .3mf.zip right away (the content is the 3MF)
+    const zipName=name+".3mf.zip";
+    try{
+      await dl.save({filename:zipName,data:blob});
+      status("已下載「"+zipName+"」，請照下面步驟把 .zip 刪掉。","ok");
+      $("#zipName").textContent=zipName; $("#renameHelp").hidden=false; return;
+    }catch(err){
+      const code=(err&&err.code)||"unknown";
+      const msg={
+        declined:"你取消了下載。再按一次「下載」，在跳出的視窗按「下載／儲存」即可。",
+        rate_limited:"下載視窗已經開著，請先在那個視窗按確認或取消。",
+        host_unavailable:"這個 App 不能存檔。請改用 Safari 或 Chrome 打開這個網址。",
+        unavailable:"這個畫面不能下載。請改用 Safari 或 Chrome 打開這個網址。",
+        not_granted:"下載權限被關閉了。請點網頁上方的選單 → 權限，打開「下載」。"
+      }[code]||"下載失敗。";
+      status(msg+"（錯誤代碼："+code+"）","err"); return;
+    }
+  }
+  plainDownload(blob,name+".3mf");
+  status("已下載「"+name+".3mf」，可以直接用 Bambu Studio 開啟。","ok");
+});
+function plainDownload(blob,filename){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function inArtifact(){ return !!(window.claude&&typeof window.claude.use==="function"); }
+
+/* ---------- design files & links ---------- */
+window.__pixelRelief.links={packDesign,encodeLink,decodeLink,designToState};
+function packDesign(){
+  const n=st.n, rows=[];
+  for(let r=0;r<n;r++){ let s=""; for(let c=0;c<n;c++){ const v=st.cells[r*n+c]; s+=v<0?".":String(v+1); } rows.push(s); }
+  return {app:"pixel-relief",v:1,name:st.fname||"",n,palette:st.palette.slice(),rows,
+    px:st.px,patH:st.patH,baseT:st.baseT,baseMode:st.baseMode,baseIdx:st.baseIdx,printer:st.printer};
+}
+function designToState(d){
+  if(!d||d.app!=="pixel-relief") throw new Error("not a design");
+  const n=+d.n; if(![16,24,32,48,64].includes(n)) throw new Error("size");
+  const pal=(Array.isArray(d.palette)?d.palette:[]).filter(h=>/^#[0-9a-fA-F]{6}$/.test(h)).slice(0,MAXC).map(h=>h.toLowerCase());
+  if(!pal.length) throw new Error("palette");
+  if(!Array.isArray(d.rows)||d.rows.length!==n) throw new Error("rows");
+  const cells=[];
+  for(const row of d.rows){
+    if(typeof row!=="string"||row.length!==n) throw new Error("rows");
+    for(const ch of row){ const v=ch==="."?-1:(+ch-1); cells.push(v>=0&&v<pal.length?v:-1); }
+  }
+  const num=(v,lo,hi,def)=>{ v=+v; return isFinite(v)?Math.min(hi,Math.max(lo,v)):def; };
+  // map the design's colours onto the four loaded filaments
+  const remap=pal.map(h=>nearestFil(hexRgb(h)));
+  return {n,cells:cells.map(v=>v<0?v:remap[v]),palette:FIXED.slice(),fname:String(d.name||"").slice(0,40)||"my-design",
+    px:num(d.px,1,8,3),patH:num(d.patH,0.4,4,1),baseT:num(d.baseT,0.4,4,1.2),
+    baseMode:MODES.includes(d.baseMode)?d.baseMode:"rect",
+    baseIdx:remap[Math.min(pal.length-1,Math.round(num(d.baseIdx,0,MAXC-1,0)))],
+    printer:PRINTERS[d.printer]?d.printer:st.printer};
+}
+function b64url(s){ const b=new TextEncoder().encode(s); let bin=""; for(const x of b) bin+=String.fromCharCode(x); return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function unb64url(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s), b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return new TextDecoder().decode(b); }
+function encodeLink(){
+  const d=packDesign(), flat=d.rows.join("");
+  let rle="";
+  for(let i=0;i<flat.length;){ let j=i; while(j<flat.length&&flat[j]===flat[i]) j++; rle+="abcde"[flat[i]==="."?0:+flat[i]]+(j-i>1?String(j-i):""); i=j; }
+  return b64url(JSON.stringify({n:d.n,p:d.palette.map(h=>h.slice(1)).join(""),c:rle,s:[d.px,d.patH,d.baseT,MODES.indexOf(d.baseMode),d.baseIdx],pr:d.printer,nm:d.name}));
+}
+function decodeLink(s){
+  const o=JSON.parse(unb64url(s)), n=+o.n;
+  if(![16,24,32,48,64].includes(n)) throw new Error("size");
+  let flat=""; const re=/([a-e])(\d*)/g; let m;
+  while((m=re.exec(String(o.c)))){ const k=m[2]?+m[2]:1; if(flat.length+k>n*n) throw new Error("size"); flat+=".1234"["abcde".indexOf(m[1])].repeat(k); }
+  if(flat.length!==n*n) throw new Error("size");
+  const rows=[]; for(let r=0;r<n;r++) rows.push(flat.slice(r*n,(r+1)*n));
+  const set=Array.isArray(o.s)?o.s:[];
+  return {app:"pixel-relief",v:1,n,palette:(String(o.p).match(/[0-9a-fA-F]{6}/g)||[]).map(h=>"#"+h),rows,
+    px:set[0],patH:set[1],baseT:set[2],baseMode:MODES[set[3]]||"rect",baseIdx:set[4],printer:o.pr,name:o.nm};
+}
+function saveMsg(text,kind){ const el=$("#saveStatus"); el.textContent=text; el.dataset.kind=kind||""; el.hidden=false; }
+function loadDesign(fields){
+  backup=JSON.parse(JSON.stringify(st)); Object.assign(st,fields); st.cur=0;
+  syncControls(); $("#restoreBtn").hidden=false;
+  saveMsg("已開啟「"+st.fname+"」。如果想回到原本的圖，按下面的「還原原本的設計」。","ok");
+}
+$("#restoreBtn").addEventListener("click",()=>{
+  if(!backup) return; Object.assign(st,backup); backup=null; syncControls();
+  $("#restoreBtn").hidden=true; saveMsg("已還原你原本的設計。","ok");
+});
+$("#saveDesign").addEventListener("click",async()=>{
+  const json=JSON.stringify(packDesign(),null,1), name=safeName()+".json";
+  if(inArtifact()){
+    let dl=dlNS; if(!dl){ try{ dl=await window.claude.use("downloads"); }catch(e){} }
+    if(!dl){ saveMsg("要先登入 Claude 才能存檔：請按頁面最上方右邊的「Sign in」。","err"); return; }
+    try{ await dl.save({filename:name,data:json}); saveMsg("已存成「"+name+"」。","ok"); }
+    catch(err){ const code=(err&&err.code)||"unknown"; saveMsg(code==="declined"?"你取消了存檔。":"存檔失敗（錯誤代碼："+code+"）","err"); }
+    return;
+  }
+  plainDownload(new Blob([json],{type:"application/json"}),name);
+  saveMsg("已存成「"+name+"」。iPad 的 Safari 會存到 iCloud 雲碟的「下載項目」，換台平板用「開啟設計檔」就能接著畫。","ok");
+});
+$("#openDesign").addEventListener("click",()=>$("#openFile").click());
+$("#openFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return;
+  try{ const text=await f.text(); loadDesign(designToState(JSON.parse(text))); }
+  catch(err){ saveMsg("這個檔案不是像素浮雕工坊的設計檔，請選擇用「存設計檔」存下來的 .json 檔。","err"); }
+});
+$("#shareLink").addEventListener("click",async()=>{
+  if(inArtifact()){ saveMsg("設計連結要在獨立網站版（例如 GitHub Pages）使用；在這裡請改用「存設計檔」。","err"); return; }
+  const url=location.origin+location.pathname+"#d="+encodeLink(), box=$("#linkBox");
+  box.value=url; box.hidden=false;
+  if(navigator.share){
+    try{ await navigator.share({title:"像素浮雕設計："+(st.fname||""),url}); saveMsg("設計連結已分享。對方點開就會看到這張圖。","ok"); return; }
+    catch(err){ if(err&&err.name==="AbortError"){ saveMsg("已取消分享。連結在上面，也可以長按複製。","ok"); return; } }
+  }
+  try{ await navigator.clipboard.writeText(url); saveMsg("已複製設計連結，可以貼到 LINE 或訊息裡。","ok"); }
+  catch(err){ box.focus(); box.select(); saveMsg("請長按上面的連結，選「拷貝」。","ok"); }
+});
+window.addEventListener("hashchange",()=>{
+  const prev=JSON.parse(JSON.stringify(st));
+  if(!readHash()) return;
+  if(openedFrom==="link"){ backup=prev; syncControls(); $("#restoreBtn").hidden=false; saveMsg("已開啟分享的設計「"+st.fname+"」。","ok"); }
+  else saveMsg("這個設計連結不完整，可能複製時少了一段。","err");
+});
+
+/* ---------- settings ---------- */
+function bindRange(id,key,fmt){
+  const el=$("#"+id), out=$("#"+id+"Out");
+  el.value=st[key]; out.textContent=fmt(st[key]);
+  el.addEventListener("input",()=>{ st[key]=+el.value; out.textContent=fmt(st[key]); changed(true); });
+}
+bindRange("px","px",v=>v.toFixed(1)+" mm");
+bindRange("patH","patH",v=>v.toFixed(1)+" mm");
+bindRange("baseT","baseT",v=>v.toFixed(1)+" mm");
+$("#baseMode").value=st.baseMode;
+$("#baseMode").addEventListener("change",e=>{ st.baseMode=e.target.value; syncBase(); changed(true); });
+function syncBase(){ const on=st.baseMode!=="none"; $("#baseTField").hidden=!on; $("#baseColorRow").hidden=!on; }
+$("#baseIdx").addEventListener("change",e=>{ st.baseIdx=+e.target.value; changed(); });
+$("#printer").value=st.printer;
+$("#printer").addEventListener("change",e=>{ st.printer=e.target.value; updateStats(); save(); });
+$("#gridsize").value=String(st.n);
+$("#fname").value=st.fname;
+$("#fname").addEventListener("input",e=>{ st.fname=e.target.value; save(); });
+
+function syncControls(){
+  ["px","patH","baseT"].forEach(k=>{ $("#"+k).value=st[k]; $("#"+k+"Out").textContent=(+st[k]).toFixed(1)+" mm"; });
+  $("#baseMode").value=st.baseMode; syncBase();
+  $("#printer").value=st.printer; $("#gridsize").value=String(st.n); $("#fname").value=st.fname||"";
+  undoS=[]; redoS=[]; updUndo(); renderPalette(); changed();
+}
+function updateStats(){
+  const m=buildParts(), el=$("#stats"), w=$("#sizeWarn");
+  el.textContent="";
+  const add=(label,val)=>{ const s=document.createElement("span"); s.textContent=label+" "; const b=document.createElement("b"); b.textContent=val; s.appendChild(b); el.appendChild(s); };
+  if(!m){ add("成品尺寸","—"); w.hidden=true; return; }
+  const W=m.bounds.x1-m.bounds.x0, H=m.bounds.y1-m.bounds.y0;
+  add("成品尺寸",W.toFixed(1)+" × "+H.toFixed(1)+" × "+m.bounds.z.toFixed(1)+" mm");
+  const used=new Set(m.parts.map(p=>p.color.toLowerCase()));
+  add("耗材",used.size+" 色"+(st.baseMode!=="none"?"（含底板）":""));
+  add("像素",st.cells.filter(v=>v>=0).length+" 格");
+  const pr=PRINTERS[st.printer], lim=pr.lim;
+  const msgs=[];
+  if(W>lim[0]||H>lim[1]) msgs.push("尺寸超過 "+pr.label+" 可列印範圍 "+lim[0]+" × "+lim[1]+" mm"+(pr.note?"（"+pr.note+"）":"")+"，請把「每格大小」調小。");
+  if(st.baseMode==="none") msgs.push("沒有底板時，沒相連的像素會變成分開的小塊，建議至少加一個底板。");
+  w.textContent=msgs.join(" "); w.hidden=!msgs.length;
+}
+
+/* ---------- 3D preview (plain canvas, no WebGL needed) ---------- */
+const v3=$("#v3"), v3x=v3.getContext("2d");
+const DEF_VIEW={yaw:-0.45,pitch:0.95,zoom:1};
+const view={...DEF_VIEW};
+let quads=[], radius=1, zTop=1, t3=null, raf=0;
+function schedule3D(){ clearTimeout(t3); t3=setTimeout(rebuild3D,100); }
+function rebuild3D(){
+  const m=buildParts(); quads=[];
+  if(!m){ render3D(); return; }
+  const cx=(m.bounds.x0+m.bounds.x1)/2, cy=(m.bounds.y0+m.bounds.y1)/2; zTop=m.bounds.z;
+  radius=Math.hypot(m.bounds.x1-m.bounds.x0,m.bounds.y1-m.bounds.y0,zTop)/2||1;
+  m.parts.forEach(p=>{
+    const rgb=[1,3,5].map(i=>parseInt(p.color.substr(i,2),16));
+    const V=p.V, T=p.T, P=k=>[V[k*3]-cx,V[k*3+1]-cy,V[k*3+2]-zTop/2];
+    for(let i=0;i<T.length;i+=6){
+      const a=P(T[i]),b=P(T[i+1]),c=P(T[i+2]),d=P(T[i+5]);
+      const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+      const n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], nl=Math.hypot(...n)||1;
+      quads.push({v:[a,b,c,d],n:[n[0]/nl,n[1]/nl,n[2]/nl],rgb,base:!!p.base});
+    }
+  });
+  render3D();
+}
+function render3D(){ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; paint3D(); }); }
+function paint3D(){
+  const dpr=Math.min(2,window.devicePixelRatio||1), W=Math.round(v3.clientWidth*dpr), H=Math.round(v3.clientHeight*dpr);
+  if(!W||!H) return;
+  if(v3.width!==W||v3.height!==H){ v3.width=W; v3.height=H; }
+  v3x.clearRect(0,0,W,H);
+  if(!quads.length){ v3x.fillStyle=cssVar("--muted"); v3x.font=(14*dpr)+"px sans-serif"; v3x.textAlign="center"; v3x.fillText("畫布是空的",W/2,H/2); return; }
+  const cy=Math.cos(view.yaw), sy=Math.sin(view.yaw), cp=Math.cos(view.pitch), sp=Math.sin(view.pitch);
+  const S=Math.min(W,H)*0.46/radius*view.zoom, ox=W/2, oy=H/2;
+  // view space: x right, y up, z depth (away from viewer)
+  const tf=p=>{ const x=p[0]*cy-p[1]*sy, y=p[0]*sy+p[1]*cy; return [x, y*sp+p[2]*cp, y*cp-p[2]*sp]; };
+  const L=[-0.38,0.62,-0.69];
+  const list=[];
+  for(const q of quads){
+    const nv=tf(q.n);
+    if(nv[2]>=-1e-6) continue; // facing away
+    const pv=q.v.map(tf);
+    const depth=(pv[0][2]+pv[1][2]+pv[2][2]+pv[3][2])/4;
+    const lit=0.52+0.48*Math.max(0,nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2]);
+    list.push({pv,depth,lit,rgb:q.rgb,base:q.base});
+  }
+  // the base plate always sits under the pattern, so paint it first; the rest back-to-front
+  list.sort((a,b)=>(b.base-a.base)||(b.depth-a.depth));
+  v3x.lineJoin="round"; v3x.lineWidth=0.8*dpr;
+  for(const f of list){
+    const c=f.rgb.map(v=>Math.round(Math.min(255,v*f.lit)));
+    const e=f.rgb.map(v=>Math.round(v*f.lit*0.82));
+    v3x.beginPath();
+    f.pv.forEach((p,i)=>{ const X=ox+p[0]*S, Y=oy-p[1]*S; i?v3x.lineTo(X,Y):v3x.moveTo(X,Y); });
+    v3x.closePath();
+    v3x.fillStyle="rgb("+c+")"; v3x.fill();
+    v3x.strokeStyle="rgb("+e+")"; v3x.stroke();
+  }
+}
+// touch / mouse: one finger rotates, two fingers zoom
+const ptrs=new Map(); let pinch0=0, zoom0=1;
+v3.addEventListener("pointerdown",e=>{ ptrs.set(e.pointerId,[e.clientX,e.clientY]); try{v3.setPointerCapture(e.pointerId);}catch(err){} if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]); zoom0=view.zoom; } });
+v3.addEventListener("pointermove",e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const prev=ptrs.get(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===1){
+    view.yaw-=(e.clientX-prev[0])*0.011;
+    view.pitch=Math.max(0.08,Math.min(Math.PI/2,view.pitch+(e.clientY-prev[1])*0.011));
+  } else if(ptrs.size===2&&pinch0){
+    const [a,b]=[...ptrs.values()];
+    view.zoom=Math.max(0.4,Math.min(5,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));
+  }
+  render3D();
+});
+const upPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch0=0; };
+v3.addEventListener("pointerup",upPtr); v3.addEventListener("pointercancel",upPtr);
+v3.addEventListener("wheel",e=>{ e.preventDefault(); view.zoom=Math.max(0.4,Math.min(5,view.zoom*Math.exp(-e.deltaY*0.0015))); render3D(); },{passive:false});
+$("#viewReset").addEventListener("click",()=>{ Object.assign(view,DEF_VIEW); render3D(); });
+$("#viewTop").addEventListener("click",()=>{ Object.assign(view,{yaw:0,pitch:Math.PI/2,zoom:1}); render3D(); });
+$("#viewFront").addEventListener("click",()=>{ Object.assign(view,{yaw:0,pitch:0.12,zoom:1}); render3D(); });
+function init3D(){ new ResizeObserver(render3D).observe(v3); }
+
+/* ---------- wiring ---------- */
+function changed(full){ draw(); save(); updateStats(); schedule3D(); }
+new ResizeObserver(draw).observe(cv);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+syncBase(); renderPalette(); updUndo(); init3D(); changed();
+if(openedFrom==="link"){ $("#restoreBtn").hidden=false; saveMsg("已開啟分享的設計「"+st.fname+"」。如果想回到你原本的圖，按「還原原本的設計」。","ok"); }
+if(openedFrom==="badlink") saveMsg("這個設計連結不完整，可能複製時少了一段。","err");
+})();
+</script>
+</body></html>
